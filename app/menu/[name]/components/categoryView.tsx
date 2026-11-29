@@ -9,15 +9,18 @@ import { Category } from "@/schemas/category";
 interface CategoryViewProps {
   categories: Category[];
   initialName: string;
+  /** Food to scroll to and highlight on first render (e.g. coming from a FOOD banner) */
+  highlightFoodId?: string;
 }
 
-export function CategoryView({ categories, initialName }: CategoryViewProps) {
+export function CategoryView({ categories, initialName, highlightFoodId }: CategoryViewProps) {
   const { t } = useTranslation();
   const initialIndex = categories.findIndex((cat) => cat.name === initialName);
   const [currentIndex, setCurrentIndex] = useState(initialIndex >= 0 ? initialIndex : 0);
   const [direction, setDirection] = useState<"left" | "right" | null>(null);
   const [isAnimating, setIsAnimating] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  const [highlightedId, setHighlightedId] = useState<string | undefined>(highlightFoodId);
 
   const category = categories[currentIndex];
 
@@ -43,6 +46,15 @@ export function CategoryView({ categories, initialName }: CategoryViewProps) {
       return () => clearTimeout(timer);
     }
   }, [isAnimating]);
+
+  // Scroll to the highlighted food once, then fade the highlight out
+  useEffect(() => {
+    if (!highlightFoodId) return;
+    const el = document.getElementById(`food-${highlightFoodId}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const timer = setTimeout(() => setHighlightedId(undefined), 2000);
+    return () => clearTimeout(timer);
+  }, [highlightFoodId]);
 
   // Update URL without navigation
   useEffect(() => {
@@ -167,7 +179,7 @@ export function CategoryView({ categories, initialName }: CategoryViewProps) {
             ? [...category.foods]
               .sort((a, b) => a.name.localeCompare(b.name, "it"))
               .map((food) => (
-                <FoodItemCard key={food.id} food={food} />
+                <FoodItemCard key={food.id} food={food} highlighted={food.id === highlightedId} />
               ))
             : null}
         </div>

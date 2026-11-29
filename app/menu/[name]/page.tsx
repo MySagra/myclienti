@@ -5,11 +5,19 @@ import { CategoryNotFound } from "./components/categoryNotFound";
 
 export const dynamic = 'force-dynamic';
 
-export default async function OrderPage({ params }: { params: Promise<{ name: string }> }) {
+export default async function OrderPage({
+    params,
+    searchParams,
+}: {
+    params: Promise<{ name: string }>
+    searchParams: Promise<{ food?: string | string[] }>
+}) {
     const categories = await getCategories();
     const sortedCategories = [...categories].sort((a, b) => a.position - b.position);
     const { name } = await params;
     const decodedName = decodeURIComponent(name);
+    const { food } = await searchParams;
+    const highlightFoodId = typeof food === "string" ? food : undefined;
 
     const category = sortedCategories.find((cat) => cat.name === decodedName);
 
@@ -25,6 +33,7 @@ export default async function OrderPage({ params }: { params: Promise<{ name: st
                 <CategoryView
                     categories={sortedCategories}
                     initialName={decodedName}
+                    highlightFoodId={highlightFoodId}
                 />
             </main>
         </div>

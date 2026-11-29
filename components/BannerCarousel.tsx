@@ -1,8 +1,9 @@
 "use client"
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ChevronLeft, ChevronRight, Globe, Phone } from "lucide-react"
-import { Banner } from "@/schemas/banner"
+import Link from "next/link"
+import { ArrowRight, ChevronLeft, ChevronRight, Globe, Phone } from "lucide-react"
+import { Banner, BannerFood } from "@/schemas/banner"
 import { useSettings } from "@/context/SettingsContext"
 import { useTranslation } from "react-i18next"
 import { intlLocale } from "@/lib/i18n/i18n"
@@ -172,8 +173,15 @@ function CountdownTimer({ target, bannerColor }: { target: Date; bannerColor: st
 }
 
 /* ── Banner slide ── */
-function BannerSlide({ banner }: { banner: Banner }) {
+function bannerTypeLabel(type: Banner["type"], t: (key: string) => string) {
+  if (type === "EVENT") return t("banner.event")
+  if (type === "FOOD") return t("banner.food")
+  return t("banner.sponsor")
+}
+
+function BannerSlide({ banner, food }: { banner: Banner; food?: BannerFood }) {
   const { t } = useTranslation()
+  const { formatPrice } = useSettings()
   const color = `#${banner.color}`
   const imgUrl = banner.image ? `/api/proxy/uploads/banners/${banner.image}` : null
 
@@ -190,20 +198,26 @@ function BannerSlide({ banner }: { banner: Banner }) {
       : null
   const showCountdown = eventDate && eventDate.getTime() > Date.now()
 
-  return (
+  // FOOD banners fall back to the food name when no title is set
+  const title = banner.title || (banner.type === "FOOD" ? food?.name : null)
+  const foodHref = banner.type === "FOOD" && food && banner.foodId
+    ? `/menu/${encodeURIComponent(food.categoryName)}?food=${encodeURIComponent(banner.foodId)}`
+    : null
+
+  const content = (
     <div className="absolute inset-0" style={{ backgroundColor: color }}>
       {imgUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={imgUrl}
-          alt={banner.title ?? "Banner"}
+          alt={title ?? "Banner"}
           className="absolute inset-0 w-full h-full object-cover"
           loading="eager"
           decoding="async"
         />
       )}
 
-      {(banner.title || banner.description) && (
+      {(title || banner.description || food) && (
         <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent" />
       )}
 
@@ -214,7 +228,7 @@ function BannerSlide({ banner }: { banner: Banner }) {
           className="text-xs font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wide"
           style={{ backgroundColor: color, color: badgeTxt }}
         >
-          {banner.type === "EVENT" ? t("banner.event") : t("banner.sponsor")}
+          {bannerTypeLabel(banner.type, t)}
         </span>
 
         {/* Right: countdown (if any) + social icons stacked vertically */}
@@ -257,19 +271,43 @@ function BannerSlide({ banner }: { banner: Banner }) {
 
       {/* Bottom: title + description */}
       <div className="absolute bottom-0 left-0 right-0 z-10 p-4">
-        {banner.title && (
-          <h2 className="font-bold text-xl leading-tight" style={{ color: CREAM }}>{banner.title}</h2>
+        {title && (
+          <h2 className="font-bold text-xl leading-tight" style={{ color: CREAM }}>{title}</h2>
         )}
         {banner.description && (
           <p className="text-sm mt-1 line-clamp-2" style={{ color: "rgba(250,248,245,0.8)" }}>{banner.description}</p>
         )}
+        {food && foodHref && (
+          <div className="flex items-center justify-between gap-3 mt-3">
+            <span
+              className="text-sm font-bold px-2.5 py-1 rounded-full tabular-nums"
+              style={{ backgroundColor: color, color: badgeTxt }}
+            >
+              {formatPrice(food.price)}
+            </span>
+            <span className="inline-flex items-center gap-1 text-sm font-semibold" style={{ color: CREAM }}>
+              {t("banner.viewFood")}
+              <ArrowRight className="w-4 h-4" />
+            </span>
+          </div>
+        )}
       </div>
     </div>
+  )
+
+  if (!foodHref) return content
+
+  return (
+    <Link href={foodHref} className="absolute inset-0 block" aria-label={title ?? undefined}>
+      {content}
+    </Link>
   )
 }
 
 interface BannerCarouselProps {
   banners: Banner[]
+  /** Foods promoted by FOOD banners, keyed by food id */
+  foods?: Record<string, BannerFood>
 }
 
 /**
@@ -284,7 +322,7 @@ interface BannerCarouselProps {
  * real target), then instantly "teleporting" the strip to the real position
  * with no transition. The jump is invisible because content is identical.
  */
-export function BannerCarousel({ banners: rawBanners }: BannerCarouselProps) {
+export function BannerCarousel({ banners: rawBanners, foods = {} }: BannerCarouselProps) {
   const { t } = useTranslation()
   const banners = useMemo(() => {
     const now = Date.now()
@@ -442,7 +480,7 @@ export function BannerCarousel({ banners: rawBanners }: BannerCarouselProps) {
               className="relative shrink-0 h-full"
               style={{ width: `${100 / total}%` }}
             >
-              <BannerSlide banner={banner} />
+              <BannerSlide banner={banner} food={banner.foodId ? foods[banner.foodId] : undefined} />
             </div>
           ))}
         </div>

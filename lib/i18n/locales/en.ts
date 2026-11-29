@@ -71,6 +71,8 @@ export const en: Locale = {
     banner: {
       event: "Event",
       sponsor: "Sponsor",
+      food: "Dish",
+      viewFood: "View in menu",
       website: "Website",
       call: "Call",
       previous: "Previous banner",

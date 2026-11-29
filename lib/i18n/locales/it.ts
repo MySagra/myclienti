@@ -69,6 +69,8 @@ export const it = {
     banner: {
       event: "Evento",
       sponsor: "Sponsor",
+      food: "Piatto",
+      viewFood: "Vedi nel menù",
       website: "Sito web",
       call: "Chiama",
       previous: "Banner precedente",

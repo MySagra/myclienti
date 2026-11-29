@@ -10,9 +10,10 @@ import { Button } from "@/components/ui/button";
 
 interface FoodItemCardProps {
   food: Food;
+  highlighted?: boolean;
 }
 
-export function FoodItemCard({ food }: FoodItemCardProps) {
+export function FoodItemCard({ food, highlighted = false }: FoodItemCardProps) {
   const {
     addItem,
     removeItem,
@@ -27,7 +28,10 @@ export function FoodItemCard({ food }: FoodItemCardProps) {
   const hasDescription = !!food.description;
   const isLongDesc = hasDescription && food.description!.length > 60;
 
-  return <div className="bg-card rounded-lg p-4 shadow-sm border border-border">
+  return <div
+    id={`food-${food.id}`}
+    className={`rounded-lg p-4 shadow-sm border transition-colors duration-700 ${highlighted ? "border-primary bg-primary/10" : "border-border bg-card"}`}
+  >
     <div className="mb-2 flex flex-col">
       <h3 className="font-semibold text-lg text-foreground truncate">{food.name}</h3>
       <div className="min-h-[1rem] mt-1 flex flex-col justify-start">

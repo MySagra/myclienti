@@ -3,6 +3,7 @@ import CategoryCard from "@/components/CategoryCard";
 import { getCategories } from "@/services/category.service";
 import { getBanners } from "@/services/banner.service";
 import { BannerCarousel } from "@/components/BannerCarousel";
+import type { BannerFood } from "@/schemas/banner";
 
 export const dynamic = 'force-dynamic';
 
@@ -27,9 +28,21 @@ async function MenuList() {
   const [categories, banners] = await Promise.all([getCategories(), getBanners()]);
   const sortedCategories = [...categories].sort((a, b) => a.position - b.position);
 
+  // Categories come back filtered to available foods only, so a FOOD banner whose
+  // food is missing here points to something the customer can't order: hide it.
+  const foods: Record<string, BannerFood> = {};
+  for (const category of sortedCategories) {
+    for (const food of category.foods ?? []) {
+      foods[food.id] = { name: food.name, price: Number(food.price), categoryName: category.name };
+    }
+  }
+  const visibleBanners = banners.filter(
+    (b) => b.type !== "FOOD" || (b.foodId != null && b.foodId in foods)
+  );
+
   return (
     <div className="grid gap-4 pb-8">
-      <BannerCarousel banners={banners} />
+      <BannerCarousel banners={visibleBanners} foods={foods} />
       {sortedCategories.map((category) => (
         <CategoryCard key={category.id} category={category} />
       ))}
