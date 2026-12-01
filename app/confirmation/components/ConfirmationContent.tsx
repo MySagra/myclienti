@@ -142,13 +142,10 @@ const ConfirmationContent = ({ instructions }: ConfirmationContentProps) => {
           }
         }
         if (!res.ok) {
-          const data = await res.json().catch(() => null);
           await clearAllCache();
           if (res.status === 400) {
             // e.g. a product is no longer available
             router.replace(ERROR_PAGES.order);
-          } else if (data?.code === "CONFIG_ERROR") {
-            router.replace(ERROR_PAGES.config);
           } else {
             router.replace(errorPageForStatus(res.status));
           }

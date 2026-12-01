@@ -123,10 +123,6 @@ export const en: Locale = {
       tooManyRequestsTitle: "Easy there!",
       tooManyRequestsDescription:
         "Too many requests were sent in a short time. Wait a minute and try again.",
-      configAlt: "App not configured",
-      configTitle: "The kitchen isn't connected yet!",
-      configDescription:
-        "The app isn't set up correctly to talk to the system. Let the staff know: the API key needs to be checked.",
       orderAlt: "Order rejected",
       orderTitle: "Order not accepted!",
       orderDescription:

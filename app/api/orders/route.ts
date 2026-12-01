@@ -46,11 +46,8 @@ export async function POST(request: NextRequest) {
     const apiUrl = process.env.API_URL;
     const apiKey = process.env.CLIENTI_API_KEY;
     if (!apiUrl || !apiKey) {
-      console.error(`Missing configuration: ${!apiUrl ? "API_URL " : ""}${!apiKey ? "CLIENTI_API_KEY" : ""}`);
-      return NextResponse.json(
-        { error: "API not configured", code: "CONFIG_ERROR" },
-        { status: 500 }
-      );
+      console.error(`[config] Missing configuration: ${!apiUrl ? "API_URL " : ""}${!apiKey ? "CLIENTI_API_KEY" : ""}`);
+      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
 
     // Estrae l'IP reale del client e lo propaga al backend
@@ -81,6 +78,12 @@ export async function POST(request: NextRequest) {
 
     // The backend (or a proxy in front of it) may answer with a non-JSON body
     const data = await response.json().catch(() => ({}));
+
+    if (response.status === 401 || response.status === 403) {
+      // Don't expose why to the customer: log it and answer with a generic error
+      console.error(`[config] CLIENTI_API_KEY rejected by the backend (${response.status}) while creating an order: check that the key exists and is not revoked`);
+      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
 
     if (!response.ok) {
       if (response.status >= 500) {

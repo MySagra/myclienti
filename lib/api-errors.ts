@@ -5,29 +5,31 @@ export const ERROR_PAGES = {
   server: '/500',
   unavailable: '/503',
   tooManyRequests: '/429',
-  config: '/config-error',
   order: '/order-error',
   emptyMenu: '/empty-menu',
 } as const
 
 /** Maps an HTTP status coming from the backend to the error page that explains it. */
 export function errorPageForStatus(status: number): string {
-  if (status === 401 || status === 403) return ERROR_PAGES.config
+  // 400/401/403 mean the API key was rejected: never tell the customer why, show the generic page
   if (status === 429) return ERROR_PAGES.tooManyRequests
   if (status === 502 || status === 503 || status === 504) return ERROR_PAGES.unavailable
   return ERROR_PAGES.server
 }
 
+/** Statuses the backend uses when the X-API-KEY is malformed, unknown, revoked or of the wrong type. */
+export const API_KEY_REJECTED_STATUSES = [400, 401, 403]
+
 /**
- * Server-only: redirects to the config error page when API_URL or CLIENTI_API_KEY
- * is missing, otherwise returns them.
+ * Server-only: returns API_URL and CLIENTI_API_KEY. Both are checked at startup
+ * (instrumentation.ts), so a missing value here only logs and shows the generic error page.
  */
 export function requireApiConfig(): { apiUrl: string; apiKey: string } {
   const apiUrl = process.env.API_URL
   const apiKey = process.env.CLIENTI_API_KEY
   if (!apiUrl || !apiKey) {
-    console.error(`Missing configuration: ${!apiUrl ? 'API_URL ' : ''}${!apiKey ? 'CLIENTI_API_KEY' : ''}`)
-    redirect(ERROR_PAGES.config)
+    console.error(`[config] Missing configuration: ${!apiUrl ? 'API_URL ' : ''}${!apiKey ? 'CLIENTI_API_KEY' : ''}`)
+    redirect(ERROR_PAGES.server)
   }
   return { apiUrl, apiKey }
 }
@@ -55,7 +57,11 @@ export async function fetchApiOrRedirect(
 
   if (res.status === 404) return null
   if (!res.ok) {
-    console.error(`Backend error ${res.status} (${path})`)
+    if ([401, 403].includes(res.status)) {
+      console.error(`[config] CLIENTI_API_KEY rejected by the backend (${res.status}) on ${path}: check that the key exists and is not revoked`)
+    } else {
+      console.error(`Backend error ${res.status} (${path})`)
+    }
     redirect(errorPageForStatus(res.status))
   }
   return res

@@ -121,10 +121,6 @@ export const it = {
       tooManyRequestsTitle: "Piano, piano!",
       tooManyRequestsDescription:
         "Sono state inviate troppe richieste in poco tempo. Aspetta un minuto e riprova.",
-      configAlt: "App non configurata",
-      configTitle: "La cucina non è ancora collegata!",
-      configDescription:
-        "L'app non è configurata correttamente per comunicare con il sistema. Avvisa il personale: deve controllare la chiave API.",
       orderAlt: "Ordine rifiutato",
       orderTitle: "Ordine non accettato!",
       orderDescription:
