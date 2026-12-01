@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { usePathname } from "next/navigation";
+import { isErrorPage } from "@/lib/api-errors";
 import { Clock } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useTranslation } from "react-i18next";
@@ -53,7 +54,8 @@ export function OrderingStatusDialog() {
   });
 
   const key = statusKey(orderingStatus);
-  const open = !orderingStatus.canSend && pathname !== "/confirmation" && dismissedKey !== key;
+  const open =
+    !orderingStatus.canSend && pathname !== "/confirmation" && !isErrorPage(pathname) && dismissedKey !== key;
 
   const handleDismiss = () => {
     try {
@@ -68,7 +70,8 @@ export function OrderingStatusDialog() {
   return (
     <AlertDialog open={open} onOpenChange={(o) => { if (!o) handleDismiss(); }}>
       <AlertDialogContent>
-        <AlertDialogHeader>
+        {/* Keep everything centered on desktop too (the default header left-aligns from `sm` up) */}
+        <AlertDialogHeader className="sm:place-items-center! sm:text-center!">
           <Clock className="w-12 h-12 mx-auto text-primary" />
           <AlertDialogTitle className="text-xl text-center">
             {t("ordering.notOpenTitle")}

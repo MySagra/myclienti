@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { getOrderingStatus } from "@/lib/ordering";
 import { orderingClosedMessage } from "@/components/OrderingStatusDialog";
 import { OrderLoading } from "./orderLoading";
+import { ERROR_PAGES, errorPageForStatus } from "@/lib/api-errors";
 import {
   Drawer,
   DrawerContent,
@@ -141,15 +142,24 @@ const ConfirmationContent = ({ instructions }: ConfirmationContentProps) => {
           }
         }
         if (!res.ok) {
+          const data = await res.json().catch(() => null);
           await clearAllCache();
-          router.replace("/500");
+          if (res.status === 400) {
+            // e.g. a product is no longer available
+            router.replace(ERROR_PAGES.order);
+          } else if (data?.code === "CONFIG_ERROR") {
+            router.replace(ERROR_PAGES.config);
+          } else {
+            router.replace(errorPageForStatus(res.status));
+          }
           return;
         }
         const data = await res.json();
         setDisplayCode(data.displayCode);
       }).catch(async () => {
-        await clearAllCache();
-        router.replace("/500");
+        // Network failure between the browser and the app
+        await clearAllCache().catch(() => {});
+        router.replace(ERROR_PAGES.unavailable);
       });
     };
 

@@ -11,6 +11,7 @@ export const en: Locale = {
     common: {
       backToMenu: "Back to menu",
       backToHome: "Back to home",
+      backToCart: "Back to cart",
       cancel: "Cancel",
       gotIt: "Got it",
     },
@@ -110,10 +111,31 @@ export const en: Locale = {
       total: "Total",
     },
     errors: {
-      serverAlt: "Service unavailable",
-      serverTitle: "The party hasn't started yet!",
+      serverAlt: "Server error",
+      serverTitle: "Something went wrong!",
       serverDescription:
+        "An unexpected error occurred. Try again in a moment or ask the staff for help.",
+      unavailableAlt: "Service unavailable",
+      unavailableTitle: "The party hasn't started yet!",
+      unavailableDescription:
         "The system isn't accepting orders right now, or the server can't be reached. Please ask the staff for help.",
+      tooManyRequestsAlt: "Too many requests",
+      tooManyRequestsTitle: "Easy there!",
+      tooManyRequestsDescription:
+        "Too many requests were sent in a short time. Wait a minute and try again.",
+      configAlt: "App not configured",
+      configTitle: "The kitchen isn't connected yet!",
+      configDescription:
+        "The app isn't set up correctly to talk to the system. Let the staff know: the API key needs to be checked.",
+      orderAlt: "Order rejected",
+      orderTitle: "Order not accepted!",
+      orderDescription:
+        "Some products in your cart are no longer available. Go back to the cart, check your order and try again.",
+      emptyMenuAlt: "Empty menu",
+      emptyMenuTitle: "The menu is still empty!",
+      emptyMenuDescription:
+        "There are no dishes available to order right now. Try again shortly or ask the staff for help.",
+      emptyMenuRetry: "Try again",
       notFoundAlt: "Page not found",
       notFoundTitle: "This page doesn't exist!",
       notFoundDescription: "The page you're looking for isn't available. Go back to the menu and try again.",

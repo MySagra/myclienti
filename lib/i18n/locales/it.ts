@@ -9,6 +9,7 @@ export const it = {
     common: {
       backToMenu: "Torna al menu",
       backToHome: "Torna alla home",
+      backToCart: "Torna al carrello",
       cancel: "Annulla",
       gotIt: "Ho capito",
     },
@@ -108,10 +109,31 @@ export const it = {
       total: "Totale",
     },
     errors: {
-      serverAlt: "Servizio non disponibile",
-      serverTitle: "La festa non è ancora iniziata!",
+      serverAlt: "Errore del server",
+      serverTitle: "Qualcosa è andato storto!",
       serverDescription:
+        "Si è verificato un errore imprevisto. Riprova tra qualche istante o rivolgiti al personale per assistenza.",
+      unavailableAlt: "Servizio non disponibile",
+      unavailableTitle: "La festa non è ancora iniziata!",
+      unavailableDescription:
         "Il sistema non sta accettando ordini in questo momento oppure non riesci a raggiungere il server. Rivolgiti al personale per assistenza.",
+      tooManyRequestsAlt: "Troppe richieste",
+      tooManyRequestsTitle: "Piano, piano!",
+      tooManyRequestsDescription:
+        "Sono state inviate troppe richieste in poco tempo. Aspetta un minuto e riprova.",
+      configAlt: "App non configurata",
+      configTitle: "La cucina non è ancora collegata!",
+      configDescription:
+        "L'app non è configurata correttamente per comunicare con il sistema. Avvisa il personale: deve controllare la chiave API.",
+      orderAlt: "Ordine rifiutato",
+      orderTitle: "Ordine non accettato!",
+      orderDescription:
+        "Alcuni prodotti nel carrello non sono più disponibili. Torna al carrello, controlla l'ordine e riprova.",
+      emptyMenuAlt: "Menù vuoto",
+      emptyMenuTitle: "Il menù è ancora vuoto!",
+      emptyMenuDescription:
+        "Al momento non ci sono piatti disponibili da ordinare. Riprova tra poco o rivolgiti al personale.",
+      emptyMenuRetry: "Riprova",
       notFoundAlt: "Pagina non trovata",
       notFoundTitle: "Questa pagina non esiste!",
       notFoundDescription: "La pagina che stai cercando non è disponibile. Torna al menu e riprova.",

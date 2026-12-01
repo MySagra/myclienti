@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { isErrorPage } from "@/lib/api-errors";
 import { Food } from "@/schemas/food";
 import { useSettings } from "@/context/SettingsContext";
 import { NO_TABLE } from "@/lib/table";
@@ -87,6 +88,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   // Redirect to login if name or tableNumber is missing
   useEffect(() => {
     if (!isHydrated) return;
+
+    // Error pages must stay visible, whatever the cart/login state
+    if (isErrorPage(pathname)) return;
 
     // View-only mode (ordering CLOSED): no login, no cart, only the menu
     if (isViewOnly) {

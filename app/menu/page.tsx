@@ -4,6 +4,8 @@ import { getCategories } from "@/services/category.service";
 import { getBanners } from "@/services/banner.service";
 import { BannerCarousel } from "@/components/BannerCarousel";
 import type { BannerFood } from "@/schemas/banner";
+import { redirect } from "next/navigation";
+import { ERROR_PAGES } from "@/lib/api-errors";
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +29,11 @@ export default async function Menu() {
 async function MenuList() {
   const [categories, banners] = await Promise.all([getCategories(), getBanners()]);
   const sortedCategories = [...categories].sort((a, b) => a.position - b.position);
+
+  // No available categories: nothing to order, show the dedicated error page
+  if (sortedCategories.length === 0) {
+    redirect(ERROR_PAGES.emptyMenu);
+  }
 
   // Categories come back filtered to available foods only, so a FOOD banner whose
   // food is missing here points to something the customer can't order: hide it.
