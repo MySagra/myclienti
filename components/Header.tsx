@@ -84,7 +84,6 @@ const Header = () => {
               </div>
             ) : (
             <div className="absolute right-0 flex items-center gap-2">
-              <LanguageSwitcher />
               <Link
                 href="/cart"
                 className="flex items-center gap-2"
@@ -103,6 +102,8 @@ const Header = () => {
                   )}
                 </div>
               </Link>
+
+              <LanguageSwitcher />
 
               <button
                 onClick={() => setLogoutDialogOpen(true)}
