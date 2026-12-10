@@ -4,18 +4,23 @@ import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Food } from "@/schemas/food";
 import { useCart } from "@/context/CartContext";
+import { useSettings } from "@/context/SettingsContext";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 
 interface FoodItemCardProps {
   food: Food;
+  highlighted?: boolean;
 }
 
-export function FoodItemCard({ food }: FoodItemCardProps) {
+export function FoodItemCard({ food, highlighted = false }: FoodItemCardProps) {
   const {
     addItem,
     removeItem,
     getItemQuantity
   } = useCart();
+  const { formatPrice, isViewOnly } = useSettings();
+  const { t } = useTranslation();
   const quantity = getItemQuantity(food.id);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -23,18 +28,21 @@ export function FoodItemCard({ food }: FoodItemCardProps) {
   const hasDescription = !!food.description;
   const isLongDesc = hasDescription && food.description!.length > 60;
 
-  return <div className="bg-card rounded-lg p-4 shadow-sm border border-border">
+  return <div
+    id={`food-${food.id}`}
+    className={`rounded-lg p-4 shadow-sm border transition-colors duration-700 ${highlighted ? "border-primary bg-primary/10" : "border-border bg-card"}`}
+  >
     <div className="mb-2 flex flex-col">
       <h3 className="font-semibold text-lg text-foreground truncate">{food.name}</h3>
       <div className="min-h-[1rem] mt-1 flex flex-col justify-start">
         {hasIngredients && (
           <p className="text-sm text-muted-foreground">
-            Ingredienti: {food.ingredients!.map((i) => i.name).join(", ")}
+            {t("menu.ingredients")} {food.ingredients!.map((i) => i.name).join(", ")}
           </p>
         )}
         {hasDescription && (
           <p className="text-sm text-muted-foreground">
-            {hasIngredients ? "Descrizione: " : ""}{isExpanded || !isLongDesc ? food.description : `${food.description!.slice(0, 60).trim()}`}
+            {hasIngredients ? `${t("menu.description")} ` : ""}{isExpanded || !isLongDesc ? food.description : `${food.description!.slice(0, 60).trim()}`}
             {!isExpanded && isLongDesc && (
               <button
                 onClick={() => setIsExpanded(true)}
@@ -48,7 +56,7 @@ export function FoodItemCard({ food }: FoodItemCardProps) {
                 onClick={() => setIsExpanded(false)}
                 className="ml-1 text-primary hover:underline text-xs"
               >
-                (riduci)
+                {t("menu.showLess")}
               </button>
             )}
           </p>
@@ -58,9 +66,10 @@ export function FoodItemCard({ food }: FoodItemCardProps) {
 
     <div className="flex justify-between items-center">
       <p className="text-primary font-bold text-lg">
-        {Number(food.price).toFixed(2)}€
+        {formatPrice(Number(food.price))}
       </p>
 
+      {!isViewOnly && (
       <div className="flex items-center gap-2">
         <Button variant="outline" size="icon" onClick={() => removeItem(food.id)} disabled={quantity === 0} className="h-9 w-9 rounded-lg">
           <Minus className="h-4 w-4" />
@@ -74,6 +83,7 @@ export function FoodItemCard({ food }: FoodItemCardProps) {
           <Plus className="h-4 w-4" />
         </Button>
       </div>
+      )}
     </div>
   </div>;
 };

@@ -1,28 +1,22 @@
-import { redirect } from 'next/navigation'
-import { z } from 'zod'
 import { Banner, BannerSchema } from '@/schemas/banner'
+import { fetchApiOrRedirect } from '@/lib/api-errors'
 
 export async function getBanners(): Promise<Banner[]> {
-  let res: Response
+  const res = await fetchApiOrRedirect('/v1/banners', { tags: ['banners'], revalidate: 60 })
+  if (!res) return []
 
-  try {
-    res = await fetch(`${process.env.API_URL}/v1/banners`, {
-      next: { tags: ['banners'], revalidate: 60 },
-      headers: {
-        'X-API-KEY': process.env.CLIENTI_API_KEY ?? '',
-      },
-    })
-  } catch {
-    redirect('/500')
+  const data: unknown = await res.json()
+  if (!Array.isArray(data)) {
+    console.error('Invalid banners payload: expected an array')
+    return []
   }
 
-  if (!res.ok) {
-    if (res.status === 401 || res.status === 403 || res.status === 500) {
-      redirect('/500')
-    }
-    redirect('/500')
+  // Banners are not essential: skip invalid ones instead of breaking the whole menu.
+  const banners: Banner[] = []
+  for (const item of data) {
+    const parsed = BannerSchema.safeParse(item)
+    if (parsed.success) banners.push(parsed.data)
+    else console.error('Skipping invalid banner:', parsed.error.issues)
   }
-
-  const data = await res.json()
-  return z.array(BannerSchema).parse(data)
+  return banners
 }
