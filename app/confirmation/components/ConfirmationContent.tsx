@@ -3,10 +3,16 @@
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
+import { useSettings } from "@/context/SettingsContext";
 import { clearAllCache } from "@/app/actions/cache";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, ClipboardList } from "lucide-react";
+import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
+import { getOrderingStatus } from "@/lib/ordering";
+import { orderingClosedMessage } from "@/components/OrderingStatusDialog";
 import { OrderLoading } from "./orderLoading";
+import { ERROR_PAGES, errorPageForStatus } from "@/lib/api-errors";
 import {
   Drawer,
   DrawerContent,
@@ -72,9 +78,16 @@ interface ConfirmationContentProps {
 }
 
 const ConfirmationContent = ({ instructions }: ConfirmationContentProps) => {
-  const { items, totalPrice, clearItems, clearCart, name, tableNumber, displayCode, setDisplayCode, isHydrated } = useCart();
+  const { items, totalPrice, clearItems, clearCart, name, tableNumber, setTableNumber, displayCode, setDisplayCode, isHydrated } = useCart();
   const router = useRouter();
   const hasSubmittedRef = useRef(false);
+  const { formatPrice, refreshSettings } = useSettings();
+  const { t } = useTranslation();
+
+  const backToCart = (message: string | null) => {
+    toast.error(message ?? t("ordering.cannotSend"));
+    router.replace("/cart");
+  };
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -83,35 +96,71 @@ const ConfirmationContent = ({ instructions }: ConfirmationContentProps) => {
 
     hasSubmittedRef.current = true;
 
-    const orderItems = items.map(item => ({
-      foodId: item.id,
-      quantity: item.quantity
-    }));
-
-    const body = {
-      customer: name,
-      table: tableNumber,
-      orderItems: orderItems
-    }
-
-    fetch("/api/orders", {
-      method: "POST",
-      body: JSON.stringify(body),
-      headers: {
-        "Content-Type": "application/json"
-      }
-    }).then(async (res) => {
-      if (!res.ok) {
-        await clearAllCache();
-        router.replace("/500");
+    const submit = async () => {
+      // Re-check the latest settings right before sending the order
+      const latest = await refreshSettings();
+      const status = getOrderingStatus(latest);
+      if (!status.canSend) {
+        backToCart(orderingClosedMessage(status, t));
         return;
       }
-      const data = await res.json();
-      setDisplayCode(data.displayCode);
-    }).catch(async () => {
-      await clearAllCache();
-      router.replace("/500");
-    });
+
+      const orderItems = items.map(item => ({
+        foodId: item.id,
+        quantity: item.quantity
+      }));
+
+      const body = {
+        customer: name,
+        table: tableNumber,
+        orderItems: orderItems
+      }
+
+      fetch("/api/orders", {
+        method: "POST",
+        body: JSON.stringify(body),
+        headers: {
+          "Content-Type": "application/json"
+        }
+      }).then(async (res) => {
+        if (res.status === 400) {
+          const data = await res.clone().json().catch(() => null);
+          if (data?.code === "INVALID_TABLE") {
+            // Table rules changed (e.g. maxTables lowered): ask the customer for the table again
+            toast.error(t("table.invalidRetry"));
+            setTableNumber("");
+            router.replace("/");
+            return;
+          }
+        }
+        if (res.status === 403) {
+          const data = await res.json().catch(() => null);
+          if (data?.code === "ORDERING_CLOSED") {
+            await refreshSettings();
+            backToCart(data.status ? orderingClosedMessage(data.status, t) : null);
+            return;
+          }
+        }
+        if (!res.ok) {
+          await clearAllCache();
+          if (res.status === 400) {
+            // e.g. a product is no longer available
+            router.replace(ERROR_PAGES.order);
+          } else {
+            router.replace(errorPageForStatus(res.status));
+          }
+          return;
+        }
+        const data = await res.json();
+        setDisplayCode(data.displayCode);
+      }).catch(async () => {
+        // Network failure between the browser and the app
+        await clearAllCache().catch(() => {});
+        router.replace(ERROR_PAGES.unavailable);
+      });
+    };
+
+    submit();
   }, [])
 
   useEffect(() => {
@@ -159,10 +208,10 @@ const ConfirmationContent = ({ instructions }: ConfirmationContentProps) => {
         <CheckCircle className="w-16 h-16 mx-auto text-primary mb-6" />
 
         <h1 className="text-2xl font-bold text-foreground mb-1">
-          Questo è il tuo codice ordine,
+          {t("confirmation.codeTitle")}
         </h1>
         <p className="text-xl font-bold text-foreground mb-8">
-          non dimenticarlo:
+          {t("confirmation.codeSubtitle")}
         </p>
 
         <div className="text-8xl font-black text-primary mb-8 tracking-wider font-mono">
@@ -171,17 +220,17 @@ const ConfirmationContent = ({ instructions }: ConfirmationContentProps) => {
 
         <div className="mb-8">
           <p className="text-2xl font-bold text-foreground mb-2">
-            Devi pagare {totalPrice.toFixed(2)}€
+            {t("confirmation.toPay", { amount: formatPrice(totalPrice) })}
           </p>
           <p className="text-muted-foreground text-sm">
-            *Prepara i soldi per velocizzare il processo 😁
+            {t("confirmation.prepareMoney")}
           </p>
         </div>
 
         {instructions.length > 0 && (
           <div className="bg-card rounded-lg p-6 mb-8 text-left shadow-sm border border-border">
             <h2 className="text-xl font-bold text-foreground mb-4 text-center">
-              Cosa devo fare ora?
+              {t("confirmation.whatNow")}
             </h2>
 
             <ol className="space-y-3 list-none">
@@ -201,7 +250,7 @@ const ConfirmationContent = ({ instructions }: ConfirmationContentProps) => {
           className="w-full h-14 text-lg font-semibold"
           onClick={handleNewOrder}
         >
-          Crea un nuovo ordine
+          {t("confirmation.newOrder")}
         </Button>
 
         <Drawer>
@@ -211,12 +260,12 @@ const ConfirmationContent = ({ instructions }: ConfirmationContentProps) => {
               className="w-full h-12 text-base font-medium mt-3"
             >
               <ClipboardList className="w-5 h-5 mr-2" />
-              Vedi riepilogo ordine
+              {t("confirmation.viewSummary")}
             </Button>
           </DrawerTrigger>
           <DrawerContent>
             <DrawerHeader>
-              <DrawerTitle className="text-center text-xl">Riepilogo ordine</DrawerTitle>
+              <DrawerTitle className="text-center text-xl">{t("confirmation.summaryTitle")}</DrawerTitle>
             </DrawerHeader>
             <div className="px-4 pb-6 max-h-[60vh] overflow-y-auto">
               <div className="space-y-3">
@@ -230,14 +279,14 @@ const ConfirmationContent = ({ instructions }: ConfirmationContentProps) => {
                       <span className="text-muted-foreground ml-2">x{item.quantity}</span>
                     </div>
                     <span className="font-bold text-foreground">
-                      {(item.price * item.quantity).toFixed(2)}€
+                      {formatPrice(item.price * item.quantity)}
                     </span>
                   </div>
                 ))}
               </div>
               <div className="flex justify-between items-center mt-4 pt-4 border-t border-border">
-                <span className="text-lg font-bold">Totale</span>
-                <span className="text-lg font-bold text-primary">{totalPrice.toFixed(2)}€</span>
+                <span className="text-lg font-bold">{t("confirmation.total")}</span>
+                <span className="text-lg font-bold text-primary">{formatPrice(totalPrice)}</span>
               </div>
             </div>
           </DrawerContent>
